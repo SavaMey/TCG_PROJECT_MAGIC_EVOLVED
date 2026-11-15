@@ -1,0 +1,214 @@
+/*
+DROP TABLE DETALLE_COMPRA   CASCADE CONSTRAINTS;
+DROP TABLE COMPRA           CASCADE CONSTRAINTS;
+DROP TABLE IMAGENES         CASCADE CONSTRAINTS;
+DROP TABLE CARTA            CASCADE CONSTRAINTS;
+DROP TABLE EXPANSION        CASCADE CONSTRAINTS;
+DROP TABLE RAREZA           CASCADE CONSTRAINTS;
+DROP TABLE CATEGORIA_CARTA  CASCADE CONSTRAINTS;
+DROP TABLE METODO_PAGO      CASCADE CONSTRAINTS;
+DROP TABLE METODO_ENVIO     CASCADE CONSTRAINTS;
+DROP TABLE ESTADO_COMPRA    CASCADE CONSTRAINTS;
+DROP TABLE DIRECCION        CASCADE CONSTRAINTS;
+DROP TABLE USUARIO          CASCADE CONSTRAINTS;
+DROP TABLE ROL_USUARIO      CASCADE CONSTRAINTS;
+DROP TABLE COMUNA           CASCADE CONSTRAINTS;
+DROP TABLE REGION           CASCADE CONSTRAINTS;
+*/
+
+-- =====================================================================
+-- 1. TABLAS DE UBICACION
+-- =====================================================================
+CREATE TABLE REGION (
+    id_region   NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(100) NOT NULL,
+    CONSTRAINT pk_region PRIMARY KEY (id_region),
+    CONSTRAINT uq_region_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE COMUNA (
+    id_comuna   NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(100) NOT NULL,
+    id_region   NUMBER NOT NULL,
+    CONSTRAINT pk_comuna PRIMARY KEY (id_comuna),
+    CONSTRAINT fk_comuna_region FOREIGN KEY (id_region) REFERENCES REGION (id_region),
+    CONSTRAINT uq_comuna_region UNIQUE (nombre, id_region)
+);
+
+CREATE TABLE DIRECCION (
+    id_direccion  NUMBER GENERATED ALWAYS AS IDENTITY,
+    calle         VARCHAR2(120) NOT NULL,
+    numero        VARCHAR2(10)  NOT NULL,
+    depto         VARCHAR2(20),
+    codigo_postal VARCHAR2(10),
+    referencia    VARCHAR2(200),
+    id_comuna     NUMBER NOT NULL,
+    id_usuario    NUMBER NOT NULL,
+    CONSTRAINT pk_direccion PRIMARY KEY (id_direccion),
+    CONSTRAINT fk_direccion_comuna  FOREIGN KEY (id_comuna)  REFERENCES COMUNA (id_comuna),
+    CONSTRAINT fk_direccion_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario)
+);
+
+-- =====================================================================
+-- 2. USUARIOS
+-- =====================================================================
+CREATE TABLE ROL_USUARIO (
+    id_rol      NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(50) NOT NULL,
+    descripcion VARCHAR2(200),
+    CONSTRAINT pk_rol_usuario PRIMARY KEY (id_rol),
+    CONSTRAINT uq_rol_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE USUARIO (
+    id_usuario      NUMBER GENERATED ALWAYS AS IDENTITY,
+    rut             VARCHAR2(12)  NOT NULL,
+    nombre          VARCHAR2(60)  NOT NULL,
+    apellido        VARCHAR2(60)  NOT NULL,
+    email           VARCHAR2(120) NOT NULL,
+    password_hash   VARCHAR2(255) NOT NULL,
+    telefono        VARCHAR2(20),
+    fecha_registro  DATE DEFAULT SYSDATE NOT NULL,
+    activo          NUMBER(1) DEFAULT 1 NOT NULL,
+    id_rol          NUMBER NOT NULL,
+    CONSTRAINT pk_usuario PRIMARY KEY (id_usuario),
+    CONSTRAINT uq_usuario_rut UNIQUE (rut),
+    CONSTRAINT uq_usuario_email UNIQUE (email),
+    CONSTRAINT ck_usuario_activo CHECK (activo IN (0, 1)),
+    CONSTRAINT fk_usuario_rol FOREIGN KEY (id_rol) REFERENCES ROL_USUARIO (id_rol)
+);
+
+-- =====================================================================
+-- 3. CATALOGO DE CARTAS
+-- =====================================================================
+CREATE TABLE CATEGORIA_CARTA (
+    id_categoria NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre       VARCHAR2(60) NOT NULL,
+    descripcion  VARCHAR2(200),
+    CONSTRAINT pk_categoria_carta PRIMARY KEY (id_categoria),
+    CONSTRAINT uq_categoria_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE RAREZA (
+    id_rareza   NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(50) NOT NULL,
+    CONSTRAINT pk_rareza PRIMARY KEY (id_rareza),
+    CONSTRAINT uq_rareza_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE EXPANSION (
+    id_expansion      NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre            VARCHAR2(100) NOT NULL,
+    codigo            VARCHAR2(10)  NOT NULL,
+    fecha_lanzamiento DATE,
+    CONSTRAINT pk_expansion PRIMARY KEY (id_expansion),
+    CONSTRAINT uq_expansion_codigo UNIQUE (codigo)
+);
+
+CREATE TABLE CARTA (
+    id_carta      NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre        VARCHAR2(120) NOT NULL,
+    descripcion   VARCHAR2(500),
+    numero_carta  VARCHAR2(15),
+    precio        NUMBER(10,0) NOT NULL,
+    stock         NUMBER(6,0)  DEFAULT 0 NOT NULL,
+    activo        NUMBER(1)    DEFAULT 1 NOT NULL,
+    id_categoria  NUMBER NOT NULL,
+    id_rareza     NUMBER NOT NULL,
+    id_expansion  NUMBER NOT NULL,
+    CONSTRAINT pk_carta PRIMARY KEY (id_carta),
+    CONSTRAINT ck_carta_precio CHECK (precio >= 0),
+    CONSTRAINT ck_carta_stock  CHECK (stock >= 0),
+    CONSTRAINT ck_carta_activo CHECK (activo IN (0, 1)),
+    CONSTRAINT fk_carta_categoria FOREIGN KEY (id_categoria) REFERENCES CATEGORIA_CARTA (id_categoria),
+    CONSTRAINT fk_carta_rareza    FOREIGN KEY (id_rareza)    REFERENCES RAREZA (id_rareza),
+    CONSTRAINT fk_carta_expansion FOREIGN KEY (id_expansion) REFERENCES EXPANSION (id_expansion)
+);
+
+CREATE TABLE IMAGENES (
+    id_imagen    NUMBER GENERATED ALWAYS AS IDENTITY,
+    url          VARCHAR2(300) NOT NULL,
+    descripcion  VARCHAR2(150),
+    es_principal NUMBER(1) DEFAULT 0 NOT NULL,
+    id_carta     NUMBER NOT NULL,
+    CONSTRAINT pk_imagenes PRIMARY KEY (id_imagen),
+    CONSTRAINT ck_imagenes_principal CHECK (es_principal IN (0, 1)),
+    CONSTRAINT fk_imagenes_carta FOREIGN KEY (id_carta) REFERENCES CARTA (id_carta)
+);
+
+-- =====================================================================
+-- 4. COMPRAS
+-- =====================================================================
+CREATE TABLE ESTADO_COMPRA (
+    id_estado_compra NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre           VARCHAR2(50) NOT NULL,
+    CONSTRAINT pk_estado_compra PRIMARY KEY (id_estado_compra),
+    CONSTRAINT uq_estado_compra_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE METODO_ENVIO (
+    id_metodo_envio NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre          VARCHAR2(60) NOT NULL,
+    costo           NUMBER(8,0)  DEFAULT 0 NOT NULL,
+    dias_estimados  NUMBER(3,0),
+    CONSTRAINT pk_metodo_envio PRIMARY KEY (id_metodo_envio),
+    CONSTRAINT uq_metodo_envio_nombre UNIQUE (nombre),
+    CONSTRAINT ck_metodo_envio_costo CHECK (costo >= 0)
+);
+
+CREATE TABLE METODO_PAGO (
+    id_metodo_pago NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre         VARCHAR2(60) NOT NULL,
+    CONSTRAINT pk_metodo_pago PRIMARY KEY (id_metodo_pago),
+    CONSTRAINT uq_metodo_pago_nombre UNIQUE (nombre)
+);
+
+CREATE TABLE COMPRA (
+    id_compra         NUMBER GENERATED ALWAYS AS IDENTITY,
+    fecha_compra      DATE DEFAULT SYSDATE NOT NULL,
+    total             NUMBER(12,0) NOT NULL,
+    id_usuario        NUMBER NOT NULL,
+    id_direccion      NUMBER NOT NULL,
+    id_estado_compra  NUMBER NOT NULL,
+    id_metodo_envio   NUMBER NOT NULL,
+    id_metodo_pago    NUMBER NOT NULL,
+    CONSTRAINT pk_compra PRIMARY KEY (id_compra),
+    CONSTRAINT ck_compra_total CHECK (total >= 0),
+    CONSTRAINT fk_compra_usuario   FOREIGN KEY (id_usuario)       REFERENCES USUARIO (id_usuario),
+    CONSTRAINT fk_compra_direccion FOREIGN KEY (id_direccion)     REFERENCES DIRECCION (id_direccion),
+    CONSTRAINT fk_compra_estado    FOREIGN KEY (id_estado_compra) REFERENCES ESTADO_COMPRA (id_estado_compra),
+    CONSTRAINT fk_compra_envio     FOREIGN KEY (id_metodo_envio)  REFERENCES METODO_ENVIO (id_metodo_envio),
+    CONSTRAINT fk_compra_pago      FOREIGN KEY (id_metodo_pago)   REFERENCES METODO_PAGO (id_metodo_pago)
+);
+
+CREATE TABLE DETALLE_COMPRA (
+    id_detalle       NUMBER GENERATED ALWAYS AS IDENTITY,
+    id_compra        NUMBER NOT NULL,
+    id_carta         NUMBER NOT NULL,
+    cantidad         NUMBER(4,0)  NOT NULL,
+    precio_unitario  NUMBER(10,0) NOT NULL,
+    CONSTRAINT pk_detalle_compra PRIMARY KEY (id_detalle),
+    CONSTRAINT uq_detalle_compra_carta UNIQUE (id_compra, id_carta),
+    CONSTRAINT ck_detalle_cantidad CHECK (cantidad > 0),
+    CONSTRAINT ck_detalle_precio   CHECK (precio_unitario >= 0),
+    CONSTRAINT fk_detalle_compra FOREIGN KEY (id_compra) REFERENCES COMPRA (id_compra),
+    CONSTRAINT fk_detalle_carta  FOREIGN KEY (id_carta)  REFERENCES CARTA (id_carta)
+);
+
+-- =====================================================================
+-- 5. INDICES SOBRE LLAVES FORANEAS
+-- =====================================================================
+CREATE INDEX idx_comuna_region       ON COMUNA (id_region);
+CREATE INDEX idx_usuario_rol         ON USUARIO (id_rol);
+CREATE INDEX idx_direccion_comuna    ON DIRECCION (id_comuna);
+CREATE INDEX idx_direccion_usuario   ON DIRECCION (id_usuario);
+CREATE INDEX idx_carta_categoria     ON CARTA (id_categoria);
+CREATE INDEX idx_carta_rareza        ON CARTA (id_rareza);
+CREATE INDEX idx_carta_expansion     ON CARTA (id_expansion);
+CREATE INDEX idx_imagenes_carta      ON IMAGENES (id_carta);
+CREATE INDEX idx_compra_usuario      ON COMPRA (id_usuario);
+CREATE INDEX idx_compra_direccion    ON COMPRA (id_direccion);
+CREATE INDEX idx_compra_estado       ON COMPRA (id_estado_compra);
+CREATE INDEX idx_compra_envio        ON COMPRA (id_metodo_envio);
+CREATE INDEX idx_compra_pago         ON COMPRA (id_metodo_pago);
+CREATE INDEX idx_detalle_carta       ON DETALLE_COMPRA (id_carta);
