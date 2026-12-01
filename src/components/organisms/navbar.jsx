@@ -1,16 +1,19 @@
-
 import { Navbar as BsNavbar, Nav, Container, Badge } from 'react-bootstrap'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Image } from '../atoms/Image'
-import '../../styles/organisms/navbar.css'
-import { useCart } from '../../hooks/useCart'
 import { useState, useEffect } from 'react'
+import { Image } from '../atoms/Image'
+import { useCart } from '../../hooks/useCart'
 import { obtenerSesion, cerrarSesion } from '../../utils/validarLogin'
+import '../../styles/organisms/navbar.css'
 
 export function NavBar() {
   const { count } = useCart()
   const navigate = useNavigate()
   const [sesion, setSesion] = useState(obtenerSesion())
+
+  const esVendedor = sesion?.rol === 'VENDEDOR'
+  const esAdmin = sesion?.rol === 'ADMIN'
+  const mostrarTienda = !esVendedor
 
   useEffect(() => {
     const actualizarSesion = () => {
@@ -29,13 +32,17 @@ export function NavBar() {
   const handleCerrarSesion = () => {
     cerrarSesion()
     setSesion(null)
-    navigate('/home')
+    navigate('/login')
   }
 
   return (
     <BsNavbar bg="dark" variant="dark" expand="lg" collapseOnSelect>
       <Container>
-        <BsNavbar.Brand as={Link} to="/home" className="navbar-marca">
+        <BsNavbar.Brand
+          as={Link}
+          to={esVendedor ? '/gestion' : '/home'}
+          className="navbar-marca"
+        >
           <Image src="/images/77610.webp" alt="Logo TCGPOKEMAGIC" />
           TCGPOKEMAGIC
         </BsNavbar.Brand>
@@ -44,22 +51,46 @@ export function NavBar() {
 
         <BsNavbar.Collapse id="basic-navbar-nav">
           <Nav className="me-auto">
-            <Nav.Link as={NavLink} to="/home" end eventKey="/home">
-              Inicio
-            </Nav.Link>
+            {mostrarTienda && (
+              <>
+                <Nav.Link as={NavLink} to="/home" end eventKey="/home">
+                  Inicio
+                </Nav.Link>
 
-            <Nav.Link as={NavLink} to="/cartas">
-              Cartas
-            </Nav.Link>
+                <Nav.Link as={NavLink} to="/cartas">
+                  Cartas
+                </Nav.Link>
+              </>
+            )}
+
+            {(esAdmin || esVendedor) && (
+              <>
+                <Nav.Link as={NavLink} to="/gestion/productos">
+                  Productos
+                </Nav.Link>
+
+                <Nav.Link as={NavLink} to="/gestion/pedidos">
+                  Órdenes
+                </Nav.Link>
+              </>
+            )}
+
+            {esAdmin && (
+              <Nav.Link as={NavLink} to="/gestion/usuarios">
+                Usuarios
+              </Nav.Link>
+            )}
           </Nav>
 
           <Nav>
-            <Nav.Link as={NavLink} to="/carrito">
-              🛒 Carrito
-              <Badge bg="warning" text="dark" pill className="ms-2">
-                {count}
-              </Badge>
-            </Nav.Link>
+            {mostrarTienda && (
+              <Nav.Link as={NavLink} to="/carrito">
+                🛒 Carrito
+                <Badge bg="warning" text="dark" pill className="ms-2">
+                  {count}
+                </Badge>
+              </Nav.Link>
+            )}
 
             {!sesion ? (
               <Nav.Link as={Link} to="/login">
@@ -68,7 +99,11 @@ export function NavBar() {
             ) : (
               <>
                 <Nav.Link disabled>
-                  {sesion.invitado ? 'Invitado' : sesion.email}
+                  {sesion.invitado
+                    ? 'Invitado'
+                    : sesion.rol
+                      ? `${sesion.email} · ${sesion.rol}`
+                      : sesion.email}
                 </Nav.Link>
 
                 <Nav.Link onClick={handleCerrarSesion}>

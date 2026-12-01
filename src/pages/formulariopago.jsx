@@ -1,4 +1,3 @@
-
 import { Container } from 'react-bootstrap'
 import { Navigate } from 'react-router-dom'
 import { Text } from '../components/atoms/Text'
@@ -12,15 +11,14 @@ function FormularioPago() {
   const sesion = obtenerSesion()
 
   const usuarioAutenticado =
-    sesion &&
-    sesion.invitado === false &&
-    Boolean(sesion.email)
+    Boolean(sesion?.token) &&
+    ['CLIENTE', 'ADMIN'].includes(sesion.rol)
 
   if (!usuarioAutenticado) {
     return (
       <Navigate
         to="/login"
-        state={{ desde: '/carrito' }}
+        state={{ desde: '/pago' }}
         replace
       />
     )

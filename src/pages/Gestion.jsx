@@ -130,7 +130,7 @@ export default function Gestion() {
               <tr key={user.id}>
                 <td>{user.nombre}</td>
                 <td>{user.email}</td>
-                <td>{user.rol}</td>
+                <td>{user.rolNombre}</td>
                 <td>{user.activo ? 'Sí' : 'No'}</td>
               </tr>
             ))}

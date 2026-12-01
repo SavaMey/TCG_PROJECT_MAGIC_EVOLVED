@@ -15,12 +15,12 @@ La base de datos almacena información que la tienda necesitará para sus operac
 | Tabla | Descripción |
 |---|---|
 | `productos` | Catálogo: juego, nombre, descripción, precio, imagen, stock y estado activo. |
-| `roles` | Tipos de usuario: `ADMIN` y `CLIENTE`. |
+| `roles` | Tipos de usuario: `ADMIN`, `VENDEDOR` y `CLIENTE`. |
 | `usuarios` | Cuentas de usuario, referencia a rol y contraseña almacenada mediante hash. |
 | `pedidos` | Compras vinculadas a usuarios, con estado, total y fecha. |
 | `detalle_pedido` | Productos, cantidades y precios de cada pedido. |
 
-Al iniciar por primera vez se cargan **nueve productos** y **dos roles**. La tabla `usuarios` parte vacía: las cuentas deben crearse mediante el backend cuando esté desarrollado.
+Al iniciar por primera vez se cargan nueve productos y tres roles: ADMIN, VENDEDOR y CLIENTE. La tabla usuarios parte vacía. Los clientes pueden registrarse mediante el backend; la cuenta inicial de administrador se configura mediante las variables ADMIN_NAME, ADMIN_EMAIL y ADMIN_PASSWORD.
 
 ## 2. Requisitos previos
 
@@ -125,7 +125,7 @@ Para salir de MySQL:
 EXIT;
 ```
 
-**Resultado inicial esperado:** cinco tablas (`productos`, `roles`, `usuarios`, `pedidos`, `detalle_pedido`), nueve productos, los roles `ADMIN` y `CLIENTE`, y cero usuarios registrados. Los pedidos también comienzan vacíos.
+**Resultado inicial esperado:** cinco tablas (`productos`, `roles`, `usuarios`, `pedidos`, `detalle_pedido`), nueve productos, los roles `ADMIN`, `VENDEDOR` y `CLIENTE`, y cero usuarios registrados. Los pedidos también comienzan vacíos.
 
 ### Alternativa: ejecutar una consulta directamente desde PowerShell
 
@@ -177,19 +177,11 @@ El script `database/init/01_esquema_y_datos.sql` se ejecuta **solo durante la pr
 
 Del mismo modo, cambiar `database/.env` **no cambia automáticamente** las contraseñas de usuarios que ya existen dentro de MySQL. Para una base con datos importantes, esas contraseñas deben actualizarse mediante administración SQL, no borrando el volumen.
 
-## 9. ¿Cómo se conectará con Spring Boot?
+## 9. Conexión con Spring Boot
 
-El backend deberá configurar una conexión JDBC con estos datos si se ejecuta **directamente en Windows**:
+El backend Spring Boot se conecta a esta base usando las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`. Si se ejecuta directamente en Windows, la URL debe apuntar a `127.0.0.1:3307`; el usuario y la contraseña deben coincidir con los configurados para `tcg_app` en `database/.env`.
 
-```properties
-spring.datasource.url=jdbc:mysql://127.0.0.1:3307/tcg_poke_magic
-spring.datasource.username=tcg_app
-spring.datasource.password=VALOR_DE_MYSQL_PASSWORD
-```
-
-Este es **un ejemplo de configuración local**, no un archivo definitivo ni un backend ya configurado. Se recomienda obtener la contraseña de una variable de entorno y no subirla al repositorio. Si Spring Boot se ejecuta en un contenedor dentro de la misma red Docker, tendrá que usar el nombre de servicio `mysql` y el puerto interno `3306` en vez de `127.0.0.1:3307`.
-
-Gabriel y el integrante encargado de integración deben acordar nombres de entidades, endpoints CRUD, Swagger, seguridad JWT y permisos. Hasta entonces, que MySQL esté activo **no demuestra que React ya consulte la base**.
+Si Spring Boot se ejecuta dentro de la red Docker, debe usar el nombre de servicio `mysql` y el puerto interno `3306`.
 
 ## 10. Imágenes de productos
 
@@ -216,9 +208,9 @@ Comprobaciones ya realizadas en el equipo de desarrollo:
 - Conexión de `tcg_app` a `tcg_poke_magic` mediante la terminal.
 - Cinco tablas creadas.
 - Nueve productos iniciales.
-- Roles `ADMIN` y `CLIENTE`.
+- Roles `ADMIN`, `VENDEDOR` y `CLIENTE`.
 - Tabla `usuarios` inicialmente vacía.
 
-**Pendientes de desarrollo y verificación:** backend Spring Boot con CRUD y Swagger; API REST conectada a MySQL; autenticación JWT y permisos por rol; integración React–Spring Boot; persistencia de sesiones y restricciones de acceso; pruebas de integración, despliegue y documentación final.
+Pendiente de verificación: probar en conjunto el frontend, el backend, la base de datos y los permisos de cada rol; completar las pruebas y configurar el despliegue.
 
 **Para el evaluador:** esta guía le permitirá levantar y consultar la base de datos localmente. Para probar el sitio web completo será necesario instalar y ejecutar además el frontend y el backend correspondientes.
