@@ -18,7 +18,7 @@ function PagoCompletado() {
       <Link to="/cartas">
         <Image src="/images/17693056__1259424690.webp" alt="Volver a la tienda" />
       </Link>
-      <Text variant="h1">Simulación completada: ¡gracias!</Text>
+      <Text variant="h1">¡Compra realizada correctamente!</Text>
     </main>
   )
 }

@@ -25,6 +25,7 @@ const fields = [
     name: 'rut',
     label: 'RUT',
     placeholder: '12345678-5',
+    maxLength: 10,
   },
   {
     name: 'numeroTarjeta',
@@ -58,11 +59,20 @@ export function PaymentForm() {
   const [apiError, setApiError] = useState('')
   const [saving, setSaving] = useState(false)
   const navigate = useNavigate()
-  const { items, clearCart } = useCart()
+  const { items } = useCart()
 
   const handleChange = (event) => {
     const { name } = event.target
     let { value } = event.target
+
+    if (name === 'rut') {
+      const rut = value
+        .replace(/[.\-\s]/g, '')
+        .toUpperCase()
+        .replace(/[^0-9K]/g, '')
+        .slice(0, 9)
+      value = rut.length > 1 ? `${rut.slice(0, -1)}-${rut.slice(-1)}` : rut
+    }
 
     if (name === 'vencimiento') {
       const numeros = value.replace(/\D/g, '').slice(0, 4)
@@ -114,7 +124,6 @@ export function PaymentForm() {
         }),
       })
 
-      clearCart()
       navigate('/pago-completado')
     } catch (error) {
       setApiError(`No se pudo registrar el pedido: ${error.message}`)
