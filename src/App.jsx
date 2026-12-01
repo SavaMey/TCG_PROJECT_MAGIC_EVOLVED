@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Container } from 'react-bootstrap'
 import { NavBar } from './components/organisms/navbar'
 import Home from './pages/home'
@@ -10,28 +10,129 @@ import NotFound from './pages/NotFound'
 import Carrito from './pages/Carrito'
 import ScrollToTop from './components/atoms/ScrollToTop'
 import Login from './pages/Login'
+import Gestion from './pages/Gestion'
+import RoleRoute from './components/RoleRoute'
 
 function App() {
   const { pathname } = useLocation()
-  const fondoDegradado = ['/home', '/cartas', '/carrito', '/pago-completado'].includes(pathname) || pathname.startsWith('/cartas/')
+  const fondoDegradado =
+    ['/home', '/cartas', '/carrito', '/pago-completado'].includes(pathname) ||
+    pathname.startsWith('/cartas/')
+
   return (
     <>
       <NavBar />
       <ScrollToTop />
 
       <div className={fondoDegradado ? 'fondo-degradado' : 'fondo-suave'}>
-      <Routes>
-        <Route path="/" element={<Navigate to="/home" replace />} />
-        <Route path="/home" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/cartas" element={<Cartas />} />
-        <Route path="/cartas/:id" element={<CartaDetalle />} />
-        <Route path="/carrito" element={<Carrito />} />
-        <Route path="/pago" element={<FormularioPago />} />
-        <Route path="/pago-completado" element={<PagoCompletado />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+        <Routes>
+          <Route path="/" element={<Navigate to="/home" replace />} />
+
+          <Route
+            path="/home"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN', 'INVITADO']}>
+                <Home />
+              </RoleRoute>
+            }
+          />
+
+          <Route path="/login" element={<Login />} />
+
+          <Route
+            path="/cartas"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN', 'INVITADO']}>
+                <Cartas />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/cartas/:id"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN', 'INVITADO']}>
+                <CartaDetalle />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/gestion"
+            element={
+              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+                <Gestion />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/gestion/productos"
+            element={
+              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+                <Gestion />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/gestion/productos/:id"
+            element={
+              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+                <CartaDetalle />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/gestion/pedidos"
+            element={
+              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+                <Gestion />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/gestion/usuarios"
+            element={
+              <RoleRoute roles={['ADMIN']}>
+                <Gestion />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/carrito"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN', 'INVITADO']}>
+                <Carrito />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/pago"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN']}>
+                <FormularioPago />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/pago-completado"
+            element={
+              <RoleRoute roles={['CLIENTE', 'ADMIN']}>
+                <PagoCompletado />
+              </RoleRoute>
+            }
+          />
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </div>
+
       <footer id="footer" className="bg-dark text-light py-4 mt-auto">
         <Container>
           <div className="d-flex flex-column flex-md-row justify-content-between align-items-start gap-4">
@@ -48,7 +149,10 @@ function App() {
               </p>
               <p className="mb-1">
                 <strong>Email:</strong>{' '}
-                <a href="mailto:contacto@tcgpokemagic.cl" className="text-light">
+                <a
+                  href="mailto:contacto@tcgpokemagic.cl"
+                  className="text-light"
+                >
                   contacto@tcgpokemagic.cl
                 </a>
               </p>
@@ -61,7 +165,8 @@ function App() {
           <hr className="border-secondary my-3" />
 
           <p className="text-center mb-0">
-            © {new Date().getFullYear()} TCGPOKEMAGIC. Todos los derechos reservados.
+            © {new Date().getFullYear()} TCGPOKEMAGIC. Todos los derechos
+            reservados.
           </p>
         </Container>
       </footer>

@@ -1,20 +1,29 @@
 
-import { useState } from 'react'
-import { Container, Card, Badge, Toast, ToastContainer } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { Container, Card, Badge, Toast, ToastContainer, Alert, Spinner } from 'react-bootstrap'
 import { useNavigate, useParams } from 'react-router-dom'
-import cards from '../data/cards'
+import { api, normalizeProduct } from '../services/api'
 import { Image } from '../components/atoms/Image'
 import { Text } from '../components/atoms/Text'
 import { Button } from '../components/atoms/Button'
 import { formatPrice } from '../utils/formatPrice'
 import { useCart } from '../hooks/useCart'
+import { getSession } from '../services/api'
 
 function CartaDetalle() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const card = cards.find((c) => c.id === parseInt(id))
+  const [card, setCard] = useState(null)
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
   const { addToCart } = useCart()
+  const role = getSession()?.rol
   const [mostrarMensaje, setMostrarMensaje] = useState(false)
+
+  useEffect(() => {
+    api(`/productos/${id}`).then((product) => setCard(normalizeProduct(product)))
+      .catch((err) => setError(err.message)).finally(() => setCargando(false))
+  }, [id])
 
   const handleAgregarAlCarrito = () => {
     if (!card) return
@@ -23,10 +32,12 @@ function CartaDetalle() {
     setMostrarMensaje(true)
   }
 
-  if (!card) {
+  if (cargando) return <Container className="my-5 text-center"><Spinner animation="border" /></Container>
+  if (error || !card || card.activo === false) {
     return (
       <Container as="main" className="my-5 text-center">
-        <Text variant="h1">Carta no encontrada</Text>
+        <Text variant="h1">{error ? 'No se pudo cargar el producto' : 'Carta no encontrada'}</Text>
+        {error && <Alert variant="danger">{error}</Alert>}
         <Button
           className="btn-comprar-bs mt-3"
           onClick={() => navigate('/cartas')}
@@ -67,12 +78,12 @@ function CartaDetalle() {
             </Text>
           </Card.Body>
 
-          <Button
+          {role !== 'VENDEDOR' && <Button
             className="btn-comprar-bs mt-2"
             onClick={handleAgregarAlCarrito}
           >
             Agregar al carrito
-          </Button>
+          </Button>}
         </Card>
       </Container>
 
