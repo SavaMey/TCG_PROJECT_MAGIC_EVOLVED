@@ -38,6 +38,7 @@ function App() {
           />
 
           <Route path="/login" element={<Login />} />
+          <Route path="/admin/login" element={<Login adminOnly />} />
 
           <Route
             path="/cartas"

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom'
 import { Alert, Container, Form } from 'react-bootstrap'
 import { Text } from '../components/atoms/Text'
 import { Input } from '../components/atoms/Input'
@@ -7,7 +7,7 @@ import { Button } from '../components/atoms/Button'
 import { validarLogin, guardarSesion } from '../utils/validarLogin'
 import { api, saveSession } from '../services/api'
 
-function Login() {
+function Login({ adminOnly = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [modoRegistro, setModoRegistro] = useState(false)
@@ -45,7 +45,7 @@ function Login() {
 
     const nuevosErrores = validarLogin(form)
 
-    if (modoRegistro) {
+    if (modoRegistro && !adminOnly) {
       if (!form.nombre.trim()) {
         nuevosErrores.nombre = 'Ingresa tu nombre.'
       } else if (form.nombre.trim().length > 120) {
@@ -62,7 +62,7 @@ function Login() {
     setCargando(true)
 
     try {
-      if (modoRegistro) {
+      if (modoRegistro && !adminOnly) {
         await api('/auth/register', {
           method: 'POST',
           body: JSON.stringify({
@@ -86,13 +86,22 @@ function Login() {
         }),
       })
 
+      if (adminOnly && sesion.rol !== 'ADMIN') {
+        setErrorApi('Esta cuenta no tiene permisos de administrador.')
+        return
+      }
+
+      if (!adminOnly && sesion.rol === 'ADMIN') {
+        setErrorApi('Usa el acceso para administradores.')
+        return
+      }
+
       saveSession(sesion)
 
-      const destino =
-        location.state?.desde ||
-        (sesion.rol === 'ADMIN' || sesion.rol === 'VENDEDOR'
-          ? '/gestion'
-          : '/home')
+      const destino = adminOnly
+        ? '/gestion'
+        : location.state?.desde ||
+          (sesion.rol === 'VENDEDOR' ? '/gestion' : '/home')
 
       navigate(destino)
     } catch (error) {
@@ -111,7 +120,11 @@ function Login() {
     <Container className="my-5" style={{ maxWidth: 420 }}>
       <div className="text-center mb-4">
         <Text variant="h2">
-          {modoRegistro ? 'Crear cuenta de cliente' : 'Iniciar sesión'}
+          {adminOnly
+            ? 'Acceso administrador'
+            : modoRegistro
+              ? 'Crear cuenta de cliente'
+              : 'Iniciar sesión'}
         </Text>
       </div>
 
@@ -130,9 +143,15 @@ function Login() {
       <Form
         noValidate
         onSubmit={handleSubmit}
-        aria-label={modoRegistro ? 'Formulario de registro' : 'Formulario de inicio de sesión'}
+        aria-label={
+          adminOnly
+            ? 'Formulario de acceso de administrador'
+            : modoRegistro
+              ? 'Formulario de registro'
+              : 'Formulario de inicio de sesión'
+        }
       >
-        {modoRegistro && (
+        {modoRegistro && !adminOnly && (
           <Form.Group className="mb-3" controlId="registro-nombre">
             <Form.Label>Nombre</Form.Label>
             <Input
@@ -192,33 +211,45 @@ function Login() {
             ? modoRegistro
               ? 'Creando cuenta…'
               : 'Ingresando…'
-            : modoRegistro
-              ? 'Crear cuenta'
-              : 'Entrar'}
+            : adminOnly
+              ? 'Entrar como administrador'
+              : modoRegistro
+                ? 'Crear cuenta'
+                : 'Entrar'}
         </Button>
       </Form>
 
-      <div className="text-center mt-3">
-        {modoRegistro ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
-        <Button type="button" variant="link" onClick={cambiarModo}>
-          {modoRegistro ? 'Iniciar sesión' : 'Crear cuenta'}
-        </Button>
-      </div>
+      {!adminOnly && (
+        <>
+          <div className="text-center mt-3">
+            {modoRegistro ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
+            <Button type="button" variant="link" onClick={cambiarModo}>
+              {modoRegistro ? 'Iniciar sesión' : 'Crear cuenta'}
+            </Button>
+          </div>
 
-      <div className="d-flex align-items-center my-3">
-        <hr className="flex-grow-1" />
-        <span className="mx-3 text-muted">o</span>
-        <hr className="flex-grow-1" />
-      </div>
+          <div className="d-flex align-items-center my-3">
+            <hr className="flex-grow-1" />
+            <span className="mx-3 text-muted">o</span>
+            <hr className="flex-grow-1" />
+          </div>
 
-      <Button
-        type="button"
-        variant="outline-secondary"
-        className="w-100"
-        onClick={handleInvitado}
-      >
-        Entrar como invitado
-      </Button>
+          <Button
+            type="button"
+            variant="outline-secondary"
+            className="w-100"
+            onClick={handleInvitado}
+          >
+            Entrar como invitado
+          </Button>
+        </>
+      )}
+
+      {adminOnly && (
+        <p className="text-center mt-3 mb-0">
+          <RouterLink to="/login">Volver al acceso de la tienda</RouterLink>
+        </p>
+      )}
     </Container>
   )
 }
