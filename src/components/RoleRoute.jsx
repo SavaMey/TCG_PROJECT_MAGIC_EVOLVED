@@ -18,12 +18,7 @@ export default function RoleRoute({ roles, children }) {
   }
 
   if (!roles.includes(session.rol)) {
-    return (
-      <Navigate
-        to={session.rol === 'VENDEDOR' ? '/gestion' : '/home'}
-        replace
-      />
-    )
+    return <Navigate to="/home" replace />
   }
 
   return children

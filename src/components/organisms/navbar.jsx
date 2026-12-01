@@ -11,9 +11,8 @@ export function NavBar() {
   const navigate = useNavigate()
   const [sesion, setSesion] = useState(obtenerSesion())
 
-  const esVendedor = sesion?.rol === 'VENDEDOR'
   const esAdmin = sesion?.rol === 'ADMIN'
-  const mostrarTienda = !esVendedor
+  const mostrarTienda = true
 
   useEffect(() => {
     const actualizarSesion = () => {
@@ -40,7 +39,7 @@ export function NavBar() {
       <Container>
         <BsNavbar.Brand
           as={Link}
-          to={esVendedor ? '/gestion' : '/home'}
+          to="/home"
           className="navbar-marca"
         >
           <Image src="/images/77610.webp" alt="Logo TCGPOKEMAGIC" />
@@ -63,7 +62,7 @@ export function NavBar() {
               </>
             )}
 
-            {(esAdmin || esVendedor) && (
+            {esAdmin && (
               <>
                 <Nav.Link as={NavLink} to="/gestion/productos">
                   Productos

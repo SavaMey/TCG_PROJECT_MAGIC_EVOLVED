@@ -61,7 +61,7 @@ function App() {
           <Route
             path="/gestion"
             element={
-              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+              <RoleRoute roles={['ADMIN']}>
                 <Gestion />
               </RoleRoute>
             }
@@ -70,7 +70,7 @@ function App() {
           <Route
             path="/gestion/productos"
             element={
-              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+              <RoleRoute roles={['ADMIN']}>
                 <Gestion />
               </RoleRoute>
             }
@@ -79,7 +79,7 @@ function App() {
           <Route
             path="/gestion/productos/:id"
             element={
-              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+              <RoleRoute roles={['ADMIN']}>
                 <CartaDetalle />
               </RoleRoute>
             }
@@ -88,7 +88,7 @@ function App() {
           <Route
             path="/gestion/pedidos"
             element={
-              <RoleRoute roles={['ADMIN', 'VENDEDOR']}>
+              <RoleRoute roles={['ADMIN']}>
                 <Gestion />
               </RoleRoute>
             }

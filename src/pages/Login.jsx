@@ -98,10 +98,9 @@ function Login({ adminOnly = false }) {
 
       saveSession(sesion)
 
-      const destino = adminOnly
-        ? '/gestion'
-        : location.state?.desde ||
-          (sesion.rol === 'VENDEDOR' ? '/gestion' : '/home')
+      const destino =
+        location.state?.desde ||
+        (sesion.rol === 'ADMIN' ? '/gestion' : '/home')
 
       navigate(destino)
     } catch (error) {

@@ -54,8 +54,7 @@ CREATE TABLE IF NOT EXISTS detalle_pedido (
 
 INSERT IGNORE INTO roles (id, nombre) VALUES
   (1, 'ADMIN'),
-  (2, 'CLIENTE'),
-  (3, 'VENDEDOR');
+  (2, 'CLIENTE');
 
 INSERT INTO productos (id, game, name, description, price, image, stock, activo) VALUES
 (1, 'Pokemon', 'Sceptile', 'Encuentra cartas y coleccionables de Pokémon, Magic: The Gathering, Yu-Gi-Oh!, Mitos y Leyendas, Hololive, y otros más.', 206964, 'https://i.ibb.co/TDK6PHK5/88948-in-1000x1000.webp', 10, TRUE),
