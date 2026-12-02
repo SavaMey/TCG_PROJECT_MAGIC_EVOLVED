@@ -10,23 +10,32 @@ import { api, saveSession } from '../services/api'
 function Login({ adminOnly = false }) {
   const navigate = useNavigate()
   const location = useLocation()
+
   const [modoRegistro, setModoRegistro] = useState(false)
   const [form, setForm] = useState({
     nombre: '',
     email: '',
     password: '',
+    codigoInvitacion: '',
   })
   const [errores, setErrores] = useState({})
   const [errorApi, setErrorApi] = useState('')
   const [mensaje, setMensaje] = useState('')
   const [cargando, setCargando] = useState(false)
 
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+  const handleChange = (event) => {
+    const { name, value } = event.target
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }))
 
     if (errores[name]) {
-      setErrores((prev) => ({ ...prev, [name]: undefined }))
+      setErrores((prev) => ({
+        ...prev,
+        [name]: undefined,
+      }))
     }
 
     setErrorApi('')
@@ -40,17 +49,22 @@ function Login({ adminOnly = false }) {
     setMensaje('')
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const handleSubmit = async (event) => {
+    event.preventDefault()
 
     const nuevosErrores = validarLogin(form)
 
-    if (modoRegistro && !adminOnly) {
+    if (modoRegistro) {
       if (!form.nombre.trim()) {
         nuevosErrores.nombre = 'Ingresa tu nombre.'
       } else if (form.nombre.trim().length > 120) {
         nuevosErrores.nombre = 'El nombre no puede superar 120 caracteres.'
       }
+    }
+
+    if (modoRegistro && adminOnly && !form.codigoInvitacion.trim()) {
+      nuevosErrores.codigoInvitacion =
+        'Ingresa el código de invitación.'
     }
 
     setErrores(nuevosErrores)
@@ -62,19 +76,37 @@ function Login({ adminOnly = false }) {
     setCargando(true)
 
     try {
-      if (modoRegistro && !adminOnly) {
-        await api('/auth/register', {
+      if (modoRegistro) {
+        const rutaRegistro = adminOnly
+          ? '/auth/register-admin'
+          : '/auth/register'
+
+        const datosRegistro = {
+          nombre: form.nombre.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        }
+
+        if (adminOnly) {
+          datosRegistro.codigoInvitacion = form.codigoInvitacion.trim()
+        }
+
+        await api(rutaRegistro, {
           method: 'POST',
-          body: JSON.stringify({
-            nombre: form.nombre.trim(),
-            email: form.email.trim(),
-            password: form.password,
-          }),
+          body: JSON.stringify(datosRegistro),
         })
 
         setModoRegistro(false)
-        setForm((prev) => ({ ...prev, password: '' }))
-        setMensaje('Cuenta creada. Ahora puedes iniciar sesión.')
+        setForm((prev) => ({
+          ...prev,
+          password: '',
+          codigoInvitacion: '',
+        }))
+        setMensaje(
+          adminOnly
+            ? 'Cuenta de administrador creada. Ahora puedes iniciar sesión.'
+            : 'Cuenta creada. Ahora puedes iniciar sesión.',
+        )
         return
       }
 
@@ -120,7 +152,9 @@ function Login({ adminOnly = false }) {
       <div className="text-center mb-4">
         <Text variant="h2">
           {adminOnly
-            ? 'Acceso administrador'
+            ? modoRegistro
+              ? 'Crear cuenta admin'
+              : 'Acceso administrador'
             : modoRegistro
               ? 'Crear cuenta de cliente'
               : 'Iniciar sesión'}
@@ -144,13 +178,15 @@ function Login({ adminOnly = false }) {
         onSubmit={handleSubmit}
         aria-label={
           adminOnly
-            ? 'Formulario de acceso de administrador'
+            ? modoRegistro
+              ? 'Formulario para crear cuenta de administrador'
+              : 'Formulario de acceso de administrador'
             : modoRegistro
-              ? 'Formulario de registro'
+              ? 'Formulario de registro de cliente'
               : 'Formulario de inicio de sesión'
         }
       >
-        {modoRegistro && !adminOnly && (
+        {modoRegistro && (
           <Form.Group className="mb-3" controlId="registro-nombre">
             <Form.Label>Nombre</Form.Label>
             <Input
@@ -164,6 +200,24 @@ function Login({ adminOnly = false }) {
             />
             <Form.Control.Feedback type="invalid">
               {errores.nombre}
+            </Form.Control.Feedback>
+          </Form.Group>
+        )}
+
+        {modoRegistro && adminOnly && (
+          <Form.Group className="mb-3" controlId="registro-codigo-invitacion">
+            <Form.Label>Código de invitación</Form.Label>
+            <Input
+              type="password"
+              name="codigoInvitacion"
+              placeholder="Código privado"
+              autoComplete="off"
+              value={form.codigoInvitacion}
+              onChange={handleChange}
+              isInvalid={!!errores.codigoInvitacion}
+            />
+            <Form.Control.Feedback type="invalid">
+              {errores.codigoInvitacion}
             </Form.Control.Feedback>
           </Form.Group>
         )}
@@ -211,14 +265,33 @@ function Login({ adminOnly = false }) {
               ? 'Creando cuenta…'
               : 'Ingresando…'
             : adminOnly
-              ? 'Entrar como administrador'
+              ? modoRegistro
+                ? 'Crear cuenta admin'
+                : 'Entrar como administrador'
               : modoRegistro
                 ? 'Crear cuenta'
                 : 'Entrar'}
         </Button>
       </Form>
 
-      {!adminOnly && (
+      {adminOnly ? (
+        <>
+          <div className="text-center mt-3">
+            {modoRegistro
+              ? '¿Ya tienes cuenta de administrador?'
+              : '¿Necesitas crear una cuenta?'}{' '}
+            <Button type="button" variant="link" onClick={cambiarModo}>
+              {modoRegistro
+                ? 'Volver al login admin'
+                : 'Crear cuenta admin'}
+            </Button>
+          </div>
+
+          <p className="text-center mt-3 mb-0">
+            <RouterLink to="/login">Volver al acceso de la tienda</RouterLink>
+          </p>
+        </>
+      ) : (
         <>
           <div className="text-center mt-3">
             {modoRegistro ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
@@ -242,12 +315,6 @@ function Login({ adminOnly = false }) {
             Entrar como invitado
           </Button>
         </>
-      )}
-
-      {adminOnly && (
-        <p className="text-center mt-3 mb-0">
-          <RouterLink to="/login">Volver al acceso de la tienda</RouterLink>
-        </p>
       )}
     </Container>
   )
